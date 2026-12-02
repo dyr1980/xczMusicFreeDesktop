@@ -1,11 +1,17 @@
 name: Release
 
 on:
+    # Build 工作流成功完成后自动接力发布
+    workflow_run:
+        workflows: ["Build"]
+        branches: [master]
+        types: [completed]
+    # 保留手动触发兜底（run_id 可留空；留空时取本次触发对应的 Build 运行）
     workflow_dispatch:
         inputs:
             run_id:
-                description: 'Build workflow run ID to download artifacts from'
-                required: true
+                description: 'Build workflow run ID (manual only; leave empty to auto)'
+                required: false
                 type: string
             release_notes:
                 description: 'Release notes (optional, overrides release/version.json changeLog)'
@@ -17,24 +23,41 @@ permissions:
 
 jobs:
     release:
+        # 自动接力时仅在 Build 成功后执行；手动触发一律执行
+        if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v5
+
+            - name: Resolve Build run ID
+              id: run
+              env:
+                  INPUT_RUN_ID: ${{ inputs.run_id }}
+              run: |
+                  RUN_ID="$INPUT_RUN_ID"
+                  if [ -z "$RUN_ID" ]; then
+                      RUN_ID="${{ github.event.workflow_run.id }}"
+                  fi
+                  if [ -z "$RUN_ID" ]; then
+                      echo "::error::No Build run ID provided."
+                      exit 1
+                  fi
+                  echo "run_id=$RUN_ID" >> $GITHUB_OUTPUT
+                  echo "Using Build run: $RUN_ID"
 
             - name: Download all artifacts from build run
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
-                  mkdir -p artifacts
-                  gh run download ${{ inputs.run_id }} --dir artifacts
+                  gh run download "${{ steps.run.outputs.run_id }}" --dir artifacts
 
             - name: Read build metadata
               id: meta
               run: |
                   META_FILE="artifacts/build-meta/build-meta.json"
                   if [ ! -f "$META_FILE" ]; then
-                    echo "::error::build-meta.json not found. Make sure the build workflow completed successfully."
-                    exit 1
+                      echo "::error::build-meta.json not found. Make sure the build workflow completed successfully."
+                      exit 1
                   fi
                   VERSION=$(jq -r '.version' "$META_FILE")
                   BRANCH=$(jq -r '.branch' "$META_FILE")
@@ -86,13 +109,12 @@ jobs:
                     -f ref="refs/tags/${TAG}" \
                     -f sha="${COMMIT}"
 
-            - name: Create GitHub Draft Release
+            - name: Create GitHub Release
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   gh release create "${{ steps.meta.outputs.tag }}" \
                     --title "MusicFree ${{ steps.meta.outputs.version }}" \
                     --notes-file release-notes.md \
-                    --draft \
                     ${{ steps.meta.outputs.prerelease == 'true' && '--prerelease' || '' }} \
                     release-assets/*
