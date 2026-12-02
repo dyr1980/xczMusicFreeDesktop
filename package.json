@@ -25,17 +25,17 @@
         "electron",
         "plugin"
     ],
-    "homepage": "https://musicfree.catcat.work",
+    "homepage": "https://github.com/dyr1980/xczMusicFreeDesktop",
     "repository": {
         "type": "git",
-        "url": "https://github.com/maotoumao/MusicFreeDesktop.git"
+        "url": "https://github.com/dyr1980/xczMusicFreeDesktop.git"
     },
     "bugs": {
-        "url": "https://github.com/maotoumao/MusicFreeDesktop/issues"
+        "url": "https://github.com/dyr1980/xczMusicFreeDesktop/issues"
     },
     "author": {
-        "name": "maotoumao",
-        "email": "lhx_xjtu@163.com"
+        "name": "xcz",
+        "email": "365596078@qq.com"
     },
     "license": "AGPL-3.0-only",
     "pnpm": {
