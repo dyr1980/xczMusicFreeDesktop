@@ -31,15 +31,10 @@ export const IPC = {
 
 // ─── Update Sources ───
 
-/** 版本检查源列表（按优先级排列） */
+/** 版本检查源列表（按优先级排列）：只检测本仓库 release/version.json，不再指向原作者 */
 export const UPDATE_SOURCES = [
-    'http://musicfree.v1v.fun/version/desktop.json',
-    'https://gitee.com/maotoumao/MusicFreeDesktop/raw/master/release/version.json',
-    'https://cdn.jsdelivr.net/gh/maotoumao/MusicFreeDesktop@master/release/version.json',
-    'https://gh-proxy.org/https://raw.githubusercontent.com/maotoumao/MusicFreeDesktop/master/release/version.json',
-    'https://raw.githubusercontent.com/maotoumao/MusicFreeDesktop/master/release/version.json',
-    'https://hk.gh-proxy.org/https://raw.githubusercontent.com/maotoumao/MusicFreeDesktop/master/release/version.json',
-    'https://cdn.gh-proxy.org/https://raw.githubusercontent.com/maotoumao/MusicFreeDesktop/master/release/version.json',
+    'https://raw.githubusercontent.com/dyr1980/xczMusicFreeDesktop/master/release/version.json',
+    'https://cdn.jsdelivr.net/gh/dyr1980/xczMusicFreeDesktop@master/release/version.json',
 ];
 
 /** contextBridge key */
