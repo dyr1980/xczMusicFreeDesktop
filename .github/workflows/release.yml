@@ -99,21 +99,21 @@ jobs:
                   echo "=== Release assets ==="
                   ls -lh release-assets/
 
-            - name: Create tag
+            - name: Create or reuse tag
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   TAG="${{ steps.meta.outputs.tag }}"
                   COMMIT="${{ steps.meta.outputs.commit }}"
-                  # Check if tag already exists
+                  # tag 已存在则复用，不中止；不存在才新建
                   if gh api "repos/${{ github.repository }}/git/ref/tags/${TAG}" &>/dev/null; then
-                    echo "::error::Tag ${TAG} already exists. Aborting."
-                    exit 1
+                    echo "Tag ${TAG} already exists, reusing it."
+                  else
+                    gh api "repos/${{ github.repository }}/git/refs" \
+                      -X POST \
+                      -f ref="refs/tags/${TAG}" \
+                      -f sha="${COMMIT}"
                   fi
-                  gh api "repos/${{ github.repository }}/git/refs" \
-                    -X POST \
-                    -f ref="refs/tags/${TAG}" \
-                    -f sha="${COMMIT}"
 
             - name: Create GitHub Release
               env:
