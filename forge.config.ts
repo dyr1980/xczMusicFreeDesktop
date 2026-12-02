@@ -90,7 +90,7 @@ const LINUX_PACKAGE_OPTIONS = {
     ],
     desktopTemplate: path.resolve(__dirname, 'release/linux/desktop.ejs'),
     icon: path.resolve(__dirname, 'release/linux/icon.png'),
-    homepage: 'https://musicfree.catcat.work',
+    homepage: 'https://github.com/dyr1980/xczMusicFreeDesktop',
 };
 
 /** 删除目录下所有不满足 keep 的文件，以及删完后变空的目录（含 dir 本身） */
