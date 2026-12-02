@@ -56,7 +56,7 @@ export default function LocalThemes() {
             {/* 默认主题卡片 */}
             <ThemeCard
                 name={t('theme.default_theme')}
-                author="猫头猫"
+                author="小橙子"
                 active={isDefaultActive}
                 preview={
                     <ThemePreview
