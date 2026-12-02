@@ -6,7 +6,7 @@ on:
         workflows: ["Build"]
         branches: [master]
         types: [completed]
-    # 保留手动触发兜底（run_id 可留空；留空时取本次触发对应的 Build 运行）
+    # 保留手动触发兜底（run_id 可留空；留空时自动找最近一次成功的 Build）
     workflow_dispatch:
         inputs:
             run_id:
@@ -32,14 +32,20 @@ jobs:
             - name: Resolve Build run ID
               id: run
               env:
+                  GH_TOKEN: ${{ github.token }}
                   INPUT_RUN_ID: ${{ inputs.run_id }}
               run: |
                   RUN_ID="$INPUT_RUN_ID"
+                  # 自动接力（workflow_run）时取触发本次 Release 的 Build 运行编号
                   if [ -z "$RUN_ID" ]; then
                       RUN_ID="${{ github.event.workflow_run.id }}"
                   fi
+                  # 手动留空兜底：取最近一次成功的 Build 运行
                   if [ -z "$RUN_ID" ]; then
-                      echo "::error::No Build run ID provided."
+                      RUN_ID=$(gh run list --workflow=build.yml --status=success --limit=1 --json databaseId -q '.[0].databaseId')
+                  fi
+                  if [ -z "$RUN_ID" ]; then
+                      echo "::error::No successful Build run found. Run the Build workflow first."
                       exit 1
                   fi
                   echo "run_id=$RUN_ID" >> $GITHUB_OUTPUT
