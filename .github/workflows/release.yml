@@ -98,6 +98,9 @@ jobs:
                   find artifacts -type f \( -name "*.exe" -o -name "*.zip" -o -name "*.dmg" -o -name "*.deb" -o -name "*.rpm" \) -exec cp {} release-assets/ \;
                   echo "=== Release assets ==="
                   ls -lh release-assets/
+                  # 生成安装包 SHA256 校验清单，随 Release 一并发布（与上游口径一致）
+                  (cd release-assets && sha256sum MusicFree-* > SHA256SUMS.txt)
+                  cat release-assets/SHA256SUMS.txt
 
             - name: Create or reuse tag
               env:
