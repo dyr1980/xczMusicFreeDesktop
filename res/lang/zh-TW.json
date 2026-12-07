@@ -156,6 +156,10 @@
         "translation": "翻譯",
         "show_translation": "顯示翻譯",
         "hide_translation": "隱藏翻譯",
+        "no_romanization": "當前歌曲無音譯",
+        "romanization": "音譯",
+        "show_romanization": "顯示音譯",
+        "hide_romanization": "隱藏音譯",
         "center_horizontally": "水平置中",
         "double_line": "雙行顯示",
         "settings": "歌詞設定",
@@ -283,7 +287,11 @@
         "source_redirect_none": "不重定向",
         "source_redirect_to": "音源重定向至「{{target}}」",
         "source_redirect_no_target": "沒有可用的重定向插件",
-        "user_variable_success": "設置成功~"
+        "user_variable_success": "設置成功~",
+        "install_batch_success": "已安裝 {{count}} 個插件",
+        "install_batch_result": "已安裝 {{installed}} 個，失敗 {{failed}} 個：{{details}}",
+        "install_batch_detail": "「{{name}}」（{{reason}}）",
+        "install_batch_separator": "；"
     },
     "download": {
         "title": "下載管理",
@@ -341,6 +349,8 @@
             "launch_at_login_desc": "開機後自動啟動並收到系統列",
             "language_label": "語言",
             "language_desc": "介面顯示語言",
+            "reduce_effects_label": "減少視覺特效",
+            "reduce_effects_desc": "關閉背景模糊（毛玻璃）以降低 GPU 負載。使用動態主題時若畫面不順或應用程式無回應，可試著開啟。",
             "max_history_label": "搜尋記錄保留條數",
             "max_history_desc": "用於搜尋歷史展示與回溯",
             "history_count": "{{count}} 條",
@@ -424,6 +434,8 @@
             "lock_desc": "鎖定後歌詞視窗不可拖動",
             "show_translation_label": "桌面歌詞顯示翻譯",
             "show_translation_desc": "歌曲有翻譯時顯示在原文下方（雙行顯示時不顯示翻譯）",
+            "show_romanization_label": "桌面歌詞顯示音譯",
+            "show_romanization_desc": "歌曲有音譯時顯示在原文上方（雙行顯示時不顯示音譯）",
             "double_line_label": "桌面歌詞雙行顯示",
             "double_line_desc": "目前句與下一句分上下兩行交替顯示",
             "font_label": "歌詞字體",
@@ -433,6 +445,8 @@
             "font_size_desc": "桌面歌詞字號（12–80）",
             "font_color_label": "歌詞字體顏色",
             "font_color_desc": "當前歌詞強調色",
+            "unplayed_color_label": "未播放顏色",
+            "unplayed_color_desc": "逐字歌詞目前這一行中尚未唱到的文字顏色",
             "stroke_color_label": "歌詞描邊顏色",
             "stroke_color_desc": "歌詞文字描邊顏色"
         },
@@ -521,10 +535,10 @@
             "contact_author_title": "聯絡作者",
             "contact_author_subtitle": "關注以下平台，獲取最新動態與更新",
             "author_label": "作者",
-            "author_name": "xcz",
+            "author_name": "小橙子",
             "xiaohongshu": "小紅書",
-            "wechat_alt": "微信公眾號: xcz",
-            "wechat_hint": "微信搜一搜「xcz」關注"
+            "wechat_alt": "小橙子",
+            "wechat_hint": "小橙子"
         }
     },
     "theme": {
@@ -553,7 +567,9 @@
         "uninstall_theme_success": "卸載主題「{{name}}」成功~",
         "uninstall_theme_fail": "卸載主題失敗: {{reason}}",
         "how_to_submit_new_theme": "💡如何提交新主題: 主題市場中的主題與 <Github>MusicFreeThemePacks</Github> 倉庫同步，如果需要提交新主題請直接提PR。",
-        "load_remote_theme_error": "出錯啦..."
+        "load_remote_theme_error": "出錯啦...",
+        "legacy_badge": "舊版主題",
+        "legacy_hint": "為舊版應用程式製作，部分樣式可能無法套用"
     },
     "migration": {
         "title": "匯入舊版資料",

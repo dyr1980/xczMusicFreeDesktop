@@ -28,12 +28,15 @@ import {
     THEMEPACK_STORAGE_KEY,
     THEMEPACK_STYLE_NODE_ID,
     THEMEPACK_BLURHASH_NODE_ID,
-    THEMEPACK_IFRAME_NODE_ID,
     THEMEPACK_DIR_NAME,
     BUILTIN_THEME_DIR_NAME,
     IPC,
     CONTEXT_BRIDGE_KEY,
 } from '../common/constant';
+import { injectCompatStyle, removeCompatStyle } from './compatStyle';
+import { findLegacyThemes } from './legacyThemeFlag';
+import { applyIframe, destroyIframe, setNoBackdrop } from './iframeBackground';
+import { Generation } from '../common/generation';
 
 // ─── 路径 ───
 
@@ -256,17 +259,17 @@ async function parseThemePack(themePackPath: string, builtin = false): Promise<I
 }
 
 /**
- * 读取主题包的 CSS 内容。如果 index.css 不存在则返回空字符串。
+ * 读取主题包的 CSS 内容。index.css 不存在时返回空字符串，其他读取错误（被占用等）返回 null。
  * 校验路径合法性，拒绝非安装目录下的路径。
  */
-async function readThemeCss(themePackPath: string): Promise<string> {
+async function readThemeCss(themePackPath: string): Promise<string | null> {
     if (!validateThemePackPath(themePackPath)) return '';
     try {
         const cssPath = path.resolve(themePackPath, 'index.css');
         const raw = await fsp.readFile(cssPath, 'utf-8');
         return replaceAlias(raw, themePackPath);
-    } catch {
-        return '';
+    } catch (e) {
+        return (e as NodeJS.ErrnoException)?.code === 'ENOENT' ? '' : null;
     }
 }
 
@@ -295,8 +298,8 @@ function whenParentReady(
     }
 }
 
-/** 注入或更新 <style> 节点 */
-function injectCss(css: string): void {
+/** 注入或更新 <style> 节点，后面跟兼容段（见 compatStyle） */
+function injectCss(css: string, hasIframe: boolean): void {
     let styleNode = document.getElementById(THEMEPACK_STYLE_NODE_ID) as HTMLStyleElement | null;
     if (!styleNode) {
         styleNode = document.createElement('style');
@@ -307,11 +310,15 @@ function injectCss(css: string): void {
         );
     }
     styleNode.textContent = css;
+    injectCompatStyle(styleNode, css, hasIframe);
+    setNoBackdrop(hasIframe);
 }
 
 /** 移除 <style> 节点 */
 function removeCss(): void {
     document.getElementById(THEMEPACK_STYLE_NODE_ID)?.remove();
+    removeCompatStyle();
+    setNoBackdrop(false);
 }
 
 /** 渲染 blurHash 到全屏 <canvas> 占位层 */
@@ -368,60 +375,7 @@ function removeBlurHash(): void {
     setTimeout(() => el.remove(), 400);
 }
 
-/** 移除背景 iframe */
-function destroyIframe(): void {
-    document.getElementById(THEMEPACK_IFRAME_NODE_ID)?.remove();
-}
-
-/**
- * 创建背景 iframe。
- * 本地 HTML 使用 srcdoc 加载，远程 URL 使用 src。
- * iframe onload 后淡出 blurHash。
- */
-async function applyIframe(themePack: IThemePack): Promise<void> {
-    destroyIframe();
-
-    if (!themePack.iframe?.app) return;
-
-    const iframeSource = themePack.iframe.app;
-    const iframe = document.createElement('iframe');
-    iframe.id = THEMEPACK_IFRAME_NODE_ID;
-    iframe.setAttribute('scrolling', 'no');
-    iframe.setAttribute('frameborder', '0');
-    // sandbox: 允许脚本执行（动画）但限制同源访问，防止主题包访问父窗口 API
-    iframe.setAttribute('sandbox', 'allow-scripts');
-    iframe.setAttribute('allow', 'autoplay; fullscreen'); // 允许自动播放和全屏（如果主题需要）
-    iframe.style.cssText = [
-        'position: fixed',
-        'top: 0',
-        'left: 0',
-        'width: 100%',
-        'height: 100%',
-        'border: none',
-        'z-index: 0',
-        'pointer-events: none',
-        'opacity: 0',
-        'transition: opacity 0.3s ease-in',
-    ].join(';');
-
-    iframe.onload = () => {
-        iframe.style.opacity = '1';
-        removeBlurHash();
-    };
-
-    if (iframeSource.startsWith('http://') || iframeSource.startsWith('https://')) {
-        iframe.src = iframeSource;
-    } else {
-        // 本地文件路径 — 安全解析后读取并注入
-        const htmlPath = resolveThemePath(iframeSource, themePack.path);
-        if (htmlPath) {
-            const rawHtml = await fsp.readFile(htmlPath, 'utf-8');
-            iframe.srcdoc = replaceAlias(rawHtml, themePack.path);
-        }
-    }
-
-    document.body.prepend(iframe);
-}
+const iframeDeps = { resolveThemePath, replaceAlias, removeBlurHash };
 
 // ─── 缓存 ───
 
@@ -435,7 +389,7 @@ function readCache(): IThemePackCache | null {
     }
 }
 
-function writeCache(themePack: IThemePack, css: string): void {
+function writeCache(themePack: IThemePack, css: string): boolean {
     const cache: IThemePackCache = {
         path: themePack.path,
         hash: themePack.hash,
@@ -445,8 +399,10 @@ function writeCache(themePack: IThemePack, css: string): void {
     };
     try {
         localStorage.setItem(THEMEPACK_STORAGE_KEY, JSON.stringify(cache));
+        return true;
     } catch {
         // localStorage 已满或不可用，忽略
+        return false;
     }
 }
 
@@ -459,8 +415,8 @@ function clearCache(): void {
 const cachedTheme = readCache();
 if (cachedTheme) {
     // 立即注入 CSS — 首帧即生效
-    if (cachedTheme.css) {
-        injectCss(cachedTheme.css);
+    if (cachedTheme.css || cachedTheme.hasIframe) {
+        injectCss(cachedTheme.css, cachedTheme.hasIframe);
     }
     // 有 iframe + blurHash → 渲染占位层
     if (cachedTheme.hasIframe && cachedTheme.blurHash) {
@@ -494,13 +450,13 @@ async function initCurrentTheme(): Promise<IThemePack | null> {
         return null;
     }
 
-    // 校验 hash 是否一致（防止主题包被外部修改）
+    // 校验 config.json 和 CSS 是否与缓存一致（防止主题包被外部修改）；CSS 读取临时失败时沿用缓存
+    const css = (await readThemeCss(themePack.path)) ?? cache.css;
+    if (themePack.hash !== cache.hash || css !== cache.css) {
+        injectCss(css, !!themePack.iframe?.app);
+        if (writeCache(themePack, css)) ipcRenderer.send(IPC.THEME_SWITCHED); // 辅助窗口按缓存重载
+    }
     if (themePack.hash !== cache.hash) {
-        // 数据不一致 → 重新加载 CSS 和缓存
-        const css = await readThemeCss(themePack.path);
-        injectCss(css);
-        writeCache(themePack, css);
-
         // blurHash 可能也变了 → 先移除旧的，再按需重新渲染
         removeBlurHash();
         if (themePack.iframe?.app && themePack.blurHash) {
@@ -510,7 +466,7 @@ async function initCurrentTheme(): Promise<IThemePack | null> {
 
     // 加载 iframe（如有）
     if (themePack.iframe?.app) {
-        await applyIframe(themePack);
+        await applyIframe(themePack, iframeDeps);
     } else {
         // 无 iframe → 移除可能残留的 blurHash
         removeBlurHash();
@@ -523,7 +479,10 @@ async function initCurrentTheme(): Promise<IThemePack | null> {
  * 切换主题。
  * 传入 null 清除当前主题。
  */
+const themeSelection = new Generation(); // 连续切换时，读 CSS 回来晚的旧请求不再落地
+
 async function selectTheme(themePack: IThemePack | null): Promise<void> {
+    const selection = themeSelection.bump();
     // 清除旧的 iframe 和 blurHash
     destroyIframe();
     removeBlurHash();
@@ -541,23 +500,22 @@ async function selectTheme(themePack: IThemePack | null): Promise<void> {
     }
 
     // 读取并注入 CSS
-    const css = await readThemeCss(themePack.path);
-    injectCss(css);
+    const css = (await readThemeCss(themePack.path)) ?? '';
+    if (!themeSelection.isCurrent(selection)) return;
+    injectCss(css, !!themePack.iframe?.app);
 
-    // 写入缓存
+    // 写入缓存，通知其他窗口（辅助窗口只读缓存里的 CSS，不必等 iframe）
     writeCache(themePack, css);
+    ipcRenderer.send(IPC.THEME_SWITCHED);
 
     // 如果有 iframe → 先渲染 blurHash 占位，再加载 iframe
     if (themePack.iframe?.app) {
         if (themePack.blurHash) {
             renderBlurHash(themePack.blurHash);
         }
-        await applyIframe(themePack);
+        await applyIframe(themePack, iframeDeps);
         // 如果没有 blurHash 但有 iframe，iframe onload 不会调 removeBlurHash（也没有东西要移除）
     }
-
-    // 通知其他窗口
-    ipcRenderer.send(IPC.THEME_SWITCHED);
 }
 
 /** 加载内置主题包元数据 */
@@ -684,6 +642,7 @@ const mod = {
     installThemePack,
     installRemoteThemePack,
     uninstallThemePack,
+    findLegacyThemes,
 };
 
 contextBridge.exposeInMainWorld(CONTEXT_BRIDGE_KEY, mod);

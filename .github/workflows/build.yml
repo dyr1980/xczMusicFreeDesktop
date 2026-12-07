@@ -74,11 +74,9 @@ jobs:
               with:
                   node-version: 22
                   cache: pnpm
-            # 先改版本再一次性安装：在已装好的依赖上 pnpm add 会沿用之前跳过的可选包，
-            # pump 在 Windows 上被当作 macOS 专用依赖跳过后，Electron 22 的安装脚本会找不到它
-            # better-sqlite3 13 起基于 Node-API 10 且要求 Node 22，Electron 22 (Node 16) 继续用 12.x
-            - name: Use Electron 22 and better-sqlite3 12
-              run: npm pkg set 'devDependencies.electron=^22.3.27' 'dependencies.better-sqlite3=12.11.1'
+            # 补全：原作者的 cheerio 兼容配置，保证 Win7 插件正常加载
+            - name: Use Electron 22, better-sqlite3 12 and cheerio 1.0.0-rc.12
+              run: npm pkg set 'devDependencies.electron=^22.3.27' 'dependencies.better-sqlite3=12.11.1' 'dependencies.cheerio=1.0.0-rc.12'
             - run: pnpm install --no-frozen-lockfile
             - name: Read version
               run: |
@@ -171,9 +169,43 @@ jobs:
                   path: ./out/make/MusicFree-${{ env.VERSION }}-darwin-arm64.dmg
                   retention-days: 30
 
+    # 补全：Mac 旧版构建任务
+    build-macos-x64-legacy:
+        runs-on: macos-15-intel
+        steps:
+            - uses: actions/checkout@v5
+            - uses: pnpm/action-setup@v5
+              with:
+                  version: 9
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+                  cache: pnpm
+            - name: Fix node-gyp for Python 3.12+
+              run: pip install setuptools
+            - name: Use Electron 22, better-sqlite3 12 and cheerio 1.0.0-rc.12
+              run: npm pkg set 'devDependencies.electron=^22.3.27' 'dependencies.better-sqlite3=12.11.1' 'dependencies.cheerio=1.0.0-rc.12'
+            - run: pnpm install --no-frozen-lockfile
+            - name: Read version
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  echo "VERSION=$VERSION" >> $GITHUB_ENV
+            - name: Override legacy compatibility files
+              run: |
+                  find . -path ./node_modules -prune -o -name '*.win7.ts' -print | while read -r f; do
+                    echo "Overriding: ${f%.win7.ts}.ts"
+                    cp "$f" "${f%.win7.ts}.ts"
+                  done
+            - run: pnpm run make --arch=x64
+            - name: Rename DMG
+              run: mv "./out/make/dmg/x64/MusicFree-${{ env.VERSION }}-x64.dmg" "./out/make/MusicFree-${{ env.VERSION }}-darwin-x64-legacy.dmg"
+            - uses: actions/upload-artifact@v6
+              with:
+                  name: MusicFree-${{ env.VERSION }}-darwin-x64-legacy
+                  path: ./out/make/MusicFree-${{ env.VERSION }}-darwin-x64-legacy.dmg
+                  retention-days: 30
+
     build-linux:
-        # ubuntu-latest 已是 26.04，自带 rpm 6；electron-installer-redhat 生成的 spec 在 rpm 4.20+ 上找不到待打包文件
-        # （electron-userland/electron-installer-redhat#343），固定 24.04 与 arm64 任务一致
         runs-on: ubuntu-24.04
         steps:
             - uses: actions/checkout@v5

@@ -20,6 +20,8 @@ interface _IAppConfig {
     'normal.language': string;
     /** [win32/darwin] 开机自启（启动后收起到托盘） */
     'normal.launchAtLogin': boolean;
+    /** 减少视觉特效（关闭背景模糊） */
+    'normal.reduceEffects': boolean;
 
     /** 歌单内搜索区分大小写 */
     'playMusic.caseSensitiveInSearch': boolean;
@@ -48,12 +50,16 @@ interface _IAppConfig {
     'lyric.fontData': FontData;
     /** 字体颜色 */
     'lyric.fontColor': string;
+    /** 逐字歌词当前句未唱部分的颜色 */
+    'lyric.unplayedColor': string;
     /** 字体大小 */
     'lyric.fontSize': number;
     /** 描边颜色 */
     'lyric.strokeColor': string;
     /** 桌面歌词显示翻译（有翻译时） */
     'lyric.showTranslation': boolean;
+    /** 桌面歌词显示音译（有音译时） */
+    'lyric.showRomanization': boolean;
     /** 桌面歌词双行显示（当前句与下一句） */
     'lyric.doubleLine': boolean;
 

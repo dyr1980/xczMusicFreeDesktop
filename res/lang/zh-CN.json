@@ -156,6 +156,10 @@
         "translation": "翻译",
         "show_translation": "显示翻译",
         "hide_translation": "隐藏翻译",
+        "no_romanization": "当前歌曲无音译",
+        "romanization": "音译",
+        "show_romanization": "显示音译",
+        "hide_romanization": "隐藏音译",
         "center_horizontally": "水平居中",
         "double_line": "双行显示",
         "settings": "歌词设置",
@@ -283,7 +287,11 @@
         "source_redirect_none": "不重定向",
         "source_redirect_to": "音源重定向至「{{target}}」",
         "source_redirect_no_target": "没有可用的重定向插件",
-        "user_variable_success": "设置成功~"
+        "user_variable_success": "设置成功~",
+        "install_batch_success": "已安装 {{count}} 个插件",
+        "install_batch_result": "已安装 {{installed}} 个，失败 {{failed}} 个：{{details}}",
+        "install_batch_detail": "「{{name}}」（{{reason}}）",
+        "install_batch_separator": "；"
     },
     "download": {
         "title": "下载管理",
@@ -341,6 +349,8 @@
             "launch_at_login_desc": "开机后自动启动并收起到系统托盘",
             "language_label": "语言",
             "language_desc": "界面显示语言",
+            "reduce_effects_label": "减少视觉特效",
+            "reduce_effects_desc": "关闭背景模糊（毛玻璃）以降低 GPU 负载。使用动态主题时若卡顿或无响应，可尝试开启。",
             "max_history_label": "搜索记录保留条数",
             "max_history_desc": "用于搜索历史展示与回溯",
             "history_count": "{{count}} 条",
@@ -424,6 +434,8 @@
             "lock_desc": "锁定后歌词窗口不可拖动",
             "show_translation_label": "桌面歌词显示翻译",
             "show_translation_desc": "歌曲有翻译时显示在原文下方（双行显示时不显示翻译）",
+            "show_romanization_label": "桌面歌词显示音译",
+            "show_romanization_desc": "歌曲有音译时显示在原文上方（双行显示时不显示音译）",
             "double_line_label": "桌面歌词双行显示",
             "double_line_desc": "当前句与下一句分上下两行交替显示",
             "font_label": "歌词字体",
@@ -433,6 +445,8 @@
             "font_size_desc": "桌面歌词字号（12–80）",
             "font_color_label": "歌词字体颜色",
             "font_color_desc": "当前歌词强调色",
+            "unplayed_color_label": "未播放颜色",
+            "unplayed_color_desc": "逐字歌词当前行中尚未唱到的文字颜色",
             "stroke_color_label": "歌词描边颜色",
             "stroke_color_desc": "歌词文字描边颜色"
         },
@@ -521,10 +535,10 @@
             "contact_author_title": "联系作者",
             "contact_author_subtitle": "关注以下平台，获取最新动态与更新",
             "author_label": "作者",
-            "author_name": "xcz",
+            "author_name": "小橙子",
             "xiaohongshu": "小红书",
-            "wechat_alt": "微信公众号: xcz",
-            "wechat_hint": "微信搜一搜「xcz」关注"
+            "wechat_alt": "小橙子",
+            "wechat_hint": "小橙子"
         }
     },
     "theme": {
@@ -553,7 +567,9 @@
         "uninstall_theme_success": "卸载主题「{{name}}」成功~",
         "uninstall_theme_fail": "卸载主题失败: {{reason}}",
         "how_to_submit_new_theme": "💡如何提交新主题: 主题市场中的主题与 <Github>MusicFreeThemePacks</Github> 仓库同步，如果需要提交新主题请直接提PR。",
-        "load_remote_theme_error": "出错啦..."
+        "load_remote_theme_error": "出错啦...",
+        "legacy_badge": "旧版主题",
+        "legacy_hint": "为旧版应用制作，部分样式可能不生效"
     },
     "migration": {
         "title": "导入旧版数据",

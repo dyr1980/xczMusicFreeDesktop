@@ -29,7 +29,7 @@ Thank you for your interest in MusicFree! Please read the notes below before get
 
 ## 🤝 参与方式 | How to Participate
 
-**本项目目前不接受 Pull Request。** 为了保持整体设计和代码风格的一致，代码改动都由维护者完成，收到的 PR 会被关闭，还请见谅。
+**只有仓库协作者可以创建 Pull Request。** 外部贡献请通过 Issue 提交。
 
 这并不意味着你的想法不重要，非常欢迎通过以下方式参与：
 
@@ -38,7 +38,7 @@ Thank you for your interest in MusicFree! Please read the notes below before get
 - **交流讨论**：前往 [Discussions](https://github.com/maotoumao/MusicFreeDesktop/discussions) 提问或分享使用经验
 - **分享思路**：如果你已经在自己的 fork 里实现了某个改动，欢迎在 Issue 里描述思路并附上链接，维护者可能会参考它来实现
 
-> **Pull requests are not accepted at the moment.** To keep the overall design and code style consistent, all code changes are made by the maintainer, and pull requests will be closed — thank you for understanding.
+> **Only repository collaborators can open pull requests.** Please submit external contributions through GitHub issues.
 >
 > Your ideas still matter, and you are very welcome to take part by:
 >
@@ -71,6 +71,10 @@ cd MusicFreeDesktop
 pnpm install
 pnpm run dev
 ```
+
+应用单测 `pnpm test` 需要 Node.js 22（与构建工作流一致）；`scripts/test/` 下的两个 `.cjs` 是测试启动代码。
+
+> The app unit tests (`pnpm test`) need Node.js 22, the same as the build workflow; the two `.cjs` files under `scripts/test/` are the test bootstrap.
 
 ---
 
@@ -121,6 +125,12 @@ refactor(database): migrate to new query builder
 |   `perf`   | 性能优化 Performance                    |
 |  `chore`   | 构建/工具 Build/tooling                 |
 
+### 更新日志 | Changelog
+
+用户可见的变更和关键的技术操作要写进 [CHANGELOG.md](./CHANGELOG.md) 顶部的 `## Unreleased` 小节（中英双语），记录规则见 [AGENTS.md](./AGENTS.md)「Changelog」。
+
+> User-visible changes and key technical operations go into the `## Unreleased` section of [CHANGELOG.md](./CHANGELOG.md), in both Chinese and English. See the Changelog section of [AGENTS.md](./AGENTS.md) for the rules.
+
 ---
 
 ## 🏗️ 项目架构 | Project Architecture
@@ -150,10 +160,12 @@ src/
 - **进程分层**：代码按 `main` / `preload` / `renderer` 分层，通过 IPC 通信
 - **Infra 模块**：每个基础设施模块都遵循分层结构（`main/` · `preload/` · `renderer/` · `common/`）
 - **状态管理**：使用 [Jotai](https://jotai.org/) 进行原子化状态管理
-- **路由**：使用 React Router v7
-- **样式**：CSS Modules + 语义化 CSS 变量（Design Tokens）
+- **路由**：使用 React Router
+- **样式**：全局 SCSS + BEM 命名 + 语义化 CSS 变量（Design Tokens）
 
-> **Process layering**: Code is split into `main` / `preload` / `renderer`, communicating via IPC. Each infra module follows this layered structure. State is managed with Jotai atoms.
+目录归属、插件、Changelog 等完整开发规则见根目录 [AGENTS.md](./AGENTS.md)。
+
+> **Process layering**: Code is split into `main` / `preload` / `renderer`, communicating via IPC. Each infra module follows this layered structure. State is managed with Jotai atoms. The full development rules live in [AGENTS.md](./AGENTS.md).
 
 ---
 
