@@ -43,7 +43,7 @@ jobs:
             - uses: maotoumao/inno-setup-action-cli@main
               with:
                   filepath: ./release/build-windows.iss
-                  variables: /DMyAppVersion=${{ env.VERSION }} /DMyAppId=${{ secrets.MYAPPID }}
+                  variables: /DMyAppVersion=${{ env.VERSION }} /DMyAppId=${{ secrets.MYAPPID }} /DLegacyWizard
             - name: Rename setup file
               run: |
                   Rename-Item -Path "./out/MusicFreeSetup.exe" -NewName "MusicFree-${{ env.VERSION }}-win32-x64-setup.exe"
