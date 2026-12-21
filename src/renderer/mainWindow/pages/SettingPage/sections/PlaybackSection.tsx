@@ -1,8 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { SettingsCard } from '../components/SettingsCard';
 import { SettingRow } from '../components/SettingRow';
 import { Select } from '@renderer/mainWindow/components/ui/Select';
+import { Button } from '@renderer/mainWindow/components/ui/Button';
+import { Toggle } from '@renderer/mainWindow/components/ui/Toggle';
+import { RoutePaths } from '@renderer/mainWindow/routes';
 import { useConfigValue } from '@renderer/common/hooks/useConfigValue';
 import appConfig from '@infra/appConfig/renderer';
 import type { IAudioOutputDevice } from '@appTypes/infra/appConfig';
@@ -11,16 +15,21 @@ import type { IAudioOutputDevice } from '@appTypes/infra/appConfig';
  * 播放设置
  *
  * 配置项：defaultQuality、whenQualityMissing、clickMusicList、
- *         playError、audioOutputDevice、whenDeviceRemoved、caseSensitiveInSearch
+ *         playError、tryChangeSourceWhenPlayFail、audioOutputDevice、whenDeviceRemoved、
+ *         caseSensitiveInSearch
  */
 export function PlaybackSection() {
     const { t } = useTranslation();
+    const navigate = useNavigate();
     const [defaultQuality, setDefaultQuality] = useConfigValue('playMusic.defaultQuality');
     const [whenQualityMissing, setWhenQualityMissing] = useConfigValue(
         'playMusic.whenQualityMissing',
     );
     const [clickMusicList, setClickMusicList] = useConfigValue('playMusic.clickMusicList');
     const [playError, setPlayError] = useConfigValue('playMusic.playError');
+    const [tryChangeSource, setTryChangeSource] = useConfigValue(
+        'playMusic.tryChangeSourceWhenPlayFail',
+    );
     const [whenDeviceRemoved, setWhenDeviceRemoved] = useConfigValue('playMusic.whenDeviceRemoved');
     const [caseSensitive, setCaseSensitive] = useConfigValue('playMusic.caseSensitiveInSearch');
 
@@ -140,6 +149,13 @@ export function PlaybackSection() {
                 }
             />
             <SettingRow
+                label={t('settings.playback.try_change_source_label')}
+                description={t('settings.playback.try_change_source_desc')}
+                control={
+                    <Toggle checked={tryChangeSource ?? false} onChange={setTryChangeSource} />
+                }
+            />
+            <SettingRow
                 label={t('settings.playback.output_device_label')}
                 description={t('settings.playback.output_device_desc')}
                 control={
@@ -162,6 +178,19 @@ export function PlaybackSection() {
                             { value: 'pause', label: t('settings.playback.pause') },
                         ]}
                     />
+                }
+            />
+            <SettingRow
+                label={t('audio_effect.title')}
+                description={t('settings.playback.audio_effect_desc')}
+                control={
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => navigate(`/${RoutePaths.AudioEffect}`)}
+                    >
+                        {t('common.open')}
+                    </Button>
                 }
             />
             <SettingRow

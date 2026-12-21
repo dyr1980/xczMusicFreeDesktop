@@ -10,16 +10,18 @@ jobs:
             - uses: actions/checkout@v5
             - name: Generate build metadata
               run: |
-                  VERSION=$(node -p "require('./package.json').version")
-                  BRANCH=${GITHUB_REF_NAME}
-                  COMMIT=${GITHUB_SHA}
-                  echo "{\"branch\":\"${BRANCH}\",\"version\":\"${VERSION}\",\"commit\":\"${COMMIT}\"}" > build-meta.json
+                  set -euo pipefail
+                  # 用 jq 安全生成，避免分支名中的引号等字符破坏 JSON
+                  jq -n --arg branch "$GITHUB_REF_NAME" --arg version "$(node -p "require('./package.json').version")" \
+                    --arg commit "$(git rev-parse HEAD)" \
+                    '{branch: $branch, version: $version, commit: $commit}' > build-meta.json
                   cat build-meta.json
             - uses: actions/upload-artifact@v6
               with:
                   name: build-meta
                   path: build-meta.json
                   retention-days: 30
+                  if-no-files-found: error
 
     build-windows:
         runs-on: windows-latest
@@ -57,11 +59,13 @@ jobs:
                   name: MusicFree-${{ env.VERSION }}-win32-x64-setup
                   path: ./out/MusicFree-${{ env.VERSION }}-win32-x64-setup.exe
                   retention-days: 30
+                  if-no-files-found: error
             - uses: actions/upload-artifact@v6
               with:
                   name: MusicFree-${{ env.VERSION }}-win32-x64-portable
                   path: ./out/MusicFree-${{ env.VERSION }}-win32-x64-portable.zip
                   retention-days: 30
+                  if-no-files-found: error
 
     build-windows-legacy:
         runs-on: windows-latest
@@ -93,7 +97,7 @@ jobs:
             - uses: maotoumao/inno-setup-action-cli@main
               with:
                   filepath: ./release/build-windows.iss
-                  variables: /DMyAppVersion=${{ env.VERSION }} /DMyAppId=${{ secrets.MYAPPID }}
+                  variables: /DMyAppVersion=${{ env.VERSION }} /DMyAppId=${{ secrets.MYAPPID }} /DLegacyWizard
             - name: Rename setup file
               run: |
                   Rename-Item -Path "./out/MusicFreeSetup.exe" -NewName "MusicFree-${{ env.VERSION }}-win32-x64-legacy-setup.exe"
@@ -109,11 +113,13 @@ jobs:
                   name: MusicFree-${{ env.VERSION }}-win32-x64-legacy-setup
                   path: ./out/MusicFree-${{ env.VERSION }}-win32-x64-legacy-setup.exe
                   retention-days: 30
+                  if-no-files-found: error
             - uses: actions/upload-artifact@v6
               with:
                   name: MusicFree-${{ env.VERSION }}-win32-x64-legacy-portable
                   path: ./out/MusicFree-${{ env.VERSION }}-win32-x64-legacy-portable.zip
                   retention-days: 30
+                  if-no-files-found: error
 
     build-macos-x64:
         runs-on: macos-15-intel
@@ -141,6 +147,7 @@ jobs:
                   name: MusicFree-${{ env.VERSION }}-darwin-x64
                   path: ./out/make/MusicFree-${{ env.VERSION }}-darwin-x64.dmg
                   retention-days: 30
+                  if-no-files-found: error
 
     build-macos-arm64:
         runs-on: macos-latest
@@ -168,6 +175,7 @@ jobs:
                   name: MusicFree-${{ env.VERSION }}-darwin-arm64
                   path: ./out/make/MusicFree-${{ env.VERSION }}-darwin-arm64.dmg
                   retention-days: 30
+                  if-no-files-found: error
 
     # 补全：Mac 旧版构建任务
     build-macos-x64-legacy:
@@ -204,6 +212,7 @@ jobs:
                   name: MusicFree-${{ env.VERSION }}-darwin-x64-legacy
                   path: ./out/make/MusicFree-${{ env.VERSION }}-darwin-x64-legacy.dmg
                   retention-days: 30
+                  if-no-files-found: error
 
     build-linux:
         runs-on: ubuntu-24.04
@@ -241,11 +250,13 @@ jobs:
                   name: MusicFree-${{ env.VERSION }}-linux-amd64-deb
                   path: ./out/make/deb/x64/MusicFree-${{ env.VERSION }}-linux-amd64.deb
                   retention-days: 30
+                  if-no-files-found: error
             - uses: actions/upload-artifact@v6
               with:
                   name: MusicFree-${{ env.VERSION }}-linux-amd64-rpm
                   path: ./out/make/rpm/x64/MusicFree-${{ env.VERSION }}-linux-amd64.rpm
                   retention-days: 30
+                  if-no-files-found: error
 
     build-linux-arm64:
         runs-on: ubuntu-24.04-arm
@@ -283,8 +294,10 @@ jobs:
                   name: MusicFree-${{ env.VERSION }}-linux-arm64-deb
                   path: ./out/make/deb/arm64/MusicFree-${{ env.VERSION }}-linux-arm64.deb
                   retention-days: 30
+                  if-no-files-found: error
             - uses: actions/upload-artifact@v6
               with:
                   name: MusicFree-${{ env.VERSION }}-linux-arm64-rpm
                   path: ./out/make/rpm/arm64/MusicFree-${{ env.VERSION }}-linux-arm64.rpm
                   retention-days: 30
+                  if-no-files-found: error

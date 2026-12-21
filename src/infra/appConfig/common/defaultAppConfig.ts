@@ -12,6 +12,7 @@ const defaultAppConfig: IAppConfig = {
     'playMusic.clickMusicList': 'replace',
     'playMusic.caseSensitiveInSearch': false,
     'playMusic.playError': 'skip',
+    'playMusic.tryChangeSourceWhenPlayFail': false,
     'playMusic.whenDeviceRemoved': 'play',
     'normal.taskbarThumb': 'window',
     'normal.closeBehavior': 'minimize',
@@ -27,6 +28,7 @@ const defaultAppConfig: IAppConfig = {
     'lyric.fontColor': '#ffffff',
     // 白色 40% 不透明度：与加入该设置前、字体颜色为默认白色时的未唱颜色相同
     'lyric.unplayedColor': '#ffffff66',
+    'lyric.enableStroke': true,
     'lyric.strokeColor': '#f5c542',
     'lyric.fontSize': 48,
     'lyric.showTranslation': true,

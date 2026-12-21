@@ -15,11 +15,11 @@ import i18n from '@infra/i18n/renderer';
 import { LOCAL_PLUGIN_NAME } from '@common/constant';
 import { PLAY_QUEUE_PLAYLIST_ID, DOWNLOADED_PLAYLIST_ID } from '@infra/playlist/common/constant';
 import {
+    Type,
     Fingerprint,
-    User,
+    UserRound,
     Disc3,
-    ListEnd,
-    ListPlus,
+    FolderPlus,
     ListX,
     Trash2,
     Download,
@@ -27,6 +27,7 @@ import {
     PenLine,
     Info,
 } from 'lucide-react';
+import { PlayNext } from '@renderer/common/icons';
 
 export interface MusicItemMenuContext {
     /** 单曲或多选的歌曲列表 */
@@ -52,7 +53,7 @@ function copyToClipboard(text: string): void {
  * MusicItemMenu — 歌曲右键菜单模板
  *
  * 支持单曲和多选两种场景：
- *   - 单曲：顶部显示 ID / 作者 / 专辑（点击复制）+ 分割线 + 操作项
+ *   - 单曲：顶部显示标题 / ID / 作者 / 专辑（点击复制）+ 分割线 + 操作项
  *   - 多选：仅显示操作项（批量操作）
  */
 export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
@@ -67,6 +68,15 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
         const singleItem = items[0];
 
         entries.push({
+            id: 'info-title',
+            icon: <Type />,
+            label: `${i18n.t('media.title')}: ${singleItem.title ?? ''}`,
+            onClick: () => {
+                copyToClipboard(singleItem.title ?? '');
+            },
+        });
+
+        entries.push({
             id: 'info-id',
             icon: <Fingerprint />,
             label: `ID: ${singleItem.platform}@${singleItem.id}`,
@@ -77,7 +87,7 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
 
         entries.push({
             id: 'info-artist',
-            icon: <User />,
+            icon: <UserRound />,
             label: `${i18n.t('media.artist')}: ${singleItem.artist || i18n.t('media.unknown_artist')}`,
             onClick: () => {
                 copyToClipboard(singleItem.artist || '');
@@ -101,7 +111,7 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
     // ── 下一首播放 ──
     entries.push({
         id: 'play-next',
-        icon: <ListEnd />,
+        icon: <PlayNext />,
         label: i18n.t('playback.next_play'),
         onClick: () => {
             if (trackPlayer.addNext(items)) {
@@ -113,7 +123,7 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
     // ── 添加到歌单 ──
     entries.push({
         id: 'add-to-sheet',
-        icon: <ListPlus />,
+        icon: <FolderPlus />,
         label: i18n.t('playlist.add_to_sheet_menu'),
         onClick: () => {
             showModal('AddMusicToPlaylistModal', { musicItems: items });
@@ -129,7 +139,7 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
     ) {
         entries.push({
             id: 'remove-from-sheet',
-            icon: <Trash2 />,
+            icon: <ListX />,
             label: i18n.t('playlist.remove_from_sheet'),
             danger: true,
             onClick: () => {
@@ -142,7 +152,7 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
     if (playlistId === PLAY_QUEUE_PLAYLIST_ID) {
         entries.push({
             id: 'remove-from-queue',
-            icon: <Trash2 />,
+            icon: <ListX />,
             label: i18n.t('playback.remove_from_queue'),
             danger: true,
             onClick: () => {
@@ -155,7 +165,7 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
     if (playlistId === RECENTLY_PLAYED_ID) {
         entries.push({
             id: 'remove-from-recently-played',
-            icon: <Trash2 />,
+            icon: <ListX />,
             label: i18n.t('history.remove'),
             danger: true,
             onClick: () => {
@@ -164,7 +174,7 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
         });
     }
 
-    // ── 已下载 / 本地歌曲操作（打开文件夹 + 删除下载记录）——仅单曲 ──
+    // ── 已下载 / 本地歌曲操作（打开文件夹、编辑元数据、歌曲信息）——仅单曲 ──
     if (isSingle) {
         const singleItem = items[0];
         const downloaded = downloadManager.isDownloaded(singleItem);
@@ -243,25 +253,31 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
                 });
             }
         }
+    }
 
-        if (downloaded && playlistId === DOWNLOADED_PLAYLIST_ID) {
+    // ── 已下载歌曲：删除下载记录 / 删除下载文件（选中项全部已下载时显示，批量只在下载歌单中） ──
+    if (items.every((item) => downloadManager.isDownloaded(item))) {
+        const removeDownloads = (deleteFile: boolean) => {
+            for (const item of items) {
+                downloadManager.removeDownload(item.platform, String(item.id), deleteFile);
+            }
+        };
+
+        if (playlistId === DOWNLOADED_PLAYLIST_ID) {
             // 删除下载记录（保留本地文件）—— 仅在下载歌单中显示
             entries.push({
                 id: 'remove-download-record',
                 icon: <ListX />,
                 label: i18n.t('download.remove_record'),
-                onClick: () => {
-                    downloadManager.removeDownload(
-                        singleItem.platform,
-                        String(singleItem.id),
-                        false,
-                    );
-                },
+                onClick: () => removeDownloads(false),
             });
         }
 
-        if (downloaded && singleItem.platform !== LOCAL_PLUGIN_NAME) {
-            // 删除已下载的本地文件（同时删除下载记录）
+        if (
+            (isSingle || playlistId === DOWNLOADED_PLAYLIST_ID) &&
+            items.every((item) => item.platform !== LOCAL_PLUGIN_NAME)
+        ) {
+            // 删除已下载的本地文件（同时删除下载记录）；批量删除只在下载歌单中提供
             // 排除纯本地歌曲（allLocal 路径已提供更完整的删除：删文件 + 从歌单移除 + 从队列移除）
             entries.push({
                 id: 'delete-local-file',
@@ -271,15 +287,13 @@ export function MusicItemMenu(ctx: MusicItemMenuContext): ContextMenuEntry[] {
                 onClick: () => {
                     showModal('ConfirmModal', {
                         title: i18n.t('local_music.confirm_delete_title'),
-                        message: i18n.t('local_music.confirm_delete_message'),
+                        message: isSingle
+                            ? i18n.t('local_music.confirm_delete_message')
+                            : i18n.t('local_music.confirm_delete_batch_message', {
+                                  count: items.length,
+                              }),
                         confirmDanger: true,
-                        onConfirm: () => {
-                            downloadManager.removeDownload(
-                                singleItem.platform,
-                                String(singleItem.id),
-                                true,
-                            );
-                        },
+                        onConfirm: () => removeDownloads(true),
                     });
                 },
             });

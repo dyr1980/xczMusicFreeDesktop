@@ -1,7 +1,7 @@
 {
     "name": "musicfree-desktop",
     "productName": "MusicFree",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "一个插件化的音乐播放器",
     "main": ".webpack/main/index.js",
     "private": true,
@@ -15,6 +15,7 @@
         "format:check": "prettier . --check",
         "lint": "eslint ./src",
         "lint:fix": "eslint ./src --fix",
+        "test": "node --no-experimental-strip-types --require ./scripts/test/register.cjs --test \"src/**/*.test.ts\"",
         "lint-staged": "lint-staged",
         "prepare": "husky"
     },
@@ -122,7 +123,8 @@
         "taglib-wasm": "2.5.1",
         "tinykeys": "^4.0.1",
         "webdav": "^5.10.0",
-        "yauzl": "^3.4.0"
+        "yauzl": "^3.4.0",
+        "yazl": "^3.3.1"
     },
     "lint-staged": {
         "src/**/*.{js,jsx,ts,tsx,mjs,cjs}": [

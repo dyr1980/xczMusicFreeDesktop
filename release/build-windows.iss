@@ -41,12 +41,17 @@ WizardSmallImageFile=windows\wizard-small-*.bmp
 ; Only ask for a language when none matches the Windows UI language
 ShowLanguageDialog=auto
 ChangesAssociations=yes
+#ifndef LegacyWizard
+; Custom borderless UI (windows\installer): the install location lives on the first screen,
+; so always show the directory page and skip the ready page
+DisableDirPage=no
+DisableReadyPage=yes
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
-; From Inno Setup 6.2.2 sources, Files/Languages/Unofficial
-Name: "chinesetraditional"; MessagesFile: "windows\ChineseTraditional.isl"
+Name: "chinesetraditional"; MessagesFile: "compiler:Languages\ChineseTraditional.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -74,6 +79,25 @@ Root: HKA; Subkey: "Software\Classes\.aac\OpenWithProgids"; ValueType: string; V
 Root: HKA; Subkey: "Software\Classes\.wma\OpenWithProgids"; ValueType: string; ValueName: "MusicFree.AudioFile"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.ape\OpenWithProgids"; ValueType: string; ValueName: "MusicFree.AudioFile"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.opus\OpenWithProgids"; ValueType: string; ValueName: "MusicFree.AudioFile"; ValueData: ""; Flags: uninsdeletevalue
+; Effect packs (.mfeffect) open with MusicFree by default
+Root: HKA; Subkey: "Software\Classes\MusicFree.EffectPack"; ValueType: string; ValueName: ""; ValueData: "MusicFree Effect Pack"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\MusicFree.EffectPack\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKA; Subkey: "Software\Classes\MusicFree.EffectPack\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.mfeffect"; ValueType: string; ValueName: ""; ValueData: "MusicFree.EffectPack"; Flags: uninsdeletevalue
+; musicfree:// links (plugin / effect pack install). "--" stops Chromium from parsing anything in the URL as a switch
+Root: HKA; Subkey: "Software\Classes\musicfree"; ValueType: string; ValueName: ""; ValueData: "URL:MusicFree Protocol"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\musicfree"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\musicfree\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKA; Subkey: "Software\Classes\musicfree\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""--"" ""%1"""
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+#ifndef LegacyWizard
+#include "windows\installer\messages.iss"
+#include "windows\installer\skin.iss"
+#include "windows\installer\setup.iss"
+#include "windows\installer\setup-views.iss"
+#include "windows\installer\setup-wizard.iss"
+#include "windows\installer\uninstall.iss"
+#endif

@@ -31,6 +31,51 @@ const MIME_TO_EXT: Record<string, string> = {
     'audio/x-wav': '.wav',
 };
 
+/** HLS / DASH 清单的 MIME：不是音频文件，下载到的只是一份播放列表 */
+const STREAM_MANIFEST_MIMES = [
+    'application/vnd.apple.mpegurl',
+    'application/x-mpegurl',
+    'application/dash+xml',
+];
+
+/** ISO BMFF（MP4）ftyp box 里的 DASH 分片品牌 */
+const DASH_FTYP_BRANDS = new Set(['dash', 'msix', 'dsms']);
+
+/** 按文件头魔数兜底识别音频格式（music-metadata 无法解析分片 MP4 等场景时使用） */
+export async function detectAudioExtByMagic(filePath: string): Promise<string | null> {
+    let fh: fsp.FileHandle | undefined;
+    try {
+        fh = await fsp.open(filePath, 'r');
+        const buf = Buffer.alloc(64);
+        const { bytesRead } = await fh.read(buf, 0, 64, 0);
+        if (bytesRead < 12) return null;
+
+        // ISO BMFF / MP4: [4..7] === 'ftyp'
+        if (buf.toString('ascii', 4, 8) === 'ftyp') {
+            const rawSize = buf.readUInt32BE(0);
+            const boxSize = rawSize >= 16 ? Math.min(rawSize, bytesRead) : bytesRead;
+            const majorBrand = buf.toString('ascii', 8, 12).trim();
+            if (DASH_FTYP_BRANDS.has(majorBrand)) return '.m4s';
+            for (let offset = 16; offset + 4 <= boxSize; offset += 4) {
+                const brand = buf.toString('ascii', offset, offset + 4).trim();
+                if (DASH_FTYP_BRANDS.has(brand)) return '.m4s';
+            }
+            return '.m4a';
+        }
+
+        if (buf.toString('ascii', 0, 4) === 'fLaC') return '.flac';
+        if (buf.toString('ascii', 0, 4) === 'OggS') return '.ogg';
+        if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WAVE') {
+            return '.wav';
+        }
+    } catch {
+        /* 无法读取时交给 Content-Type 判断 */
+    } finally {
+        await fh?.close().catch(() => {});
+    }
+    return null;
+}
+
 /** 按文件内容识别音频格式对应的扩展名；无法识别时返回 null */
 async function detectAudioExt(filePath: string): Promise<string | null> {
     try {
@@ -47,9 +92,9 @@ async function detectAudioExt(filePath: string): Promise<string | null> {
         // MP4 的 container 是 ftyp 品牌列表（如 M4A/isom/iso2），按编码判断
         if (codec.startsWith('MPEG-4/') || codec === 'ALAC') return '.m4a';
     } catch {
-        /* 无法解析时交给 Content-Type 判断 */
+        /* 无法解析时退到文件头魔数判断 */
     }
-    return null;
+    return detectAudioExtByMagic(filePath);
 }
 
 /**
@@ -129,6 +174,15 @@ export class DownloadTask {
                 decompress: false,
             });
             responseData = response.data;
+            // 没有后缀的流接口也可能返回 HLS / DASH 清单：按响应类型拦下，按下载失败处理
+            const contentType = String(response.headers['content-type'] ?? '')
+                .split(';')[0]
+                .trim()
+                .toLowerCase();
+            if (STREAM_MANIFEST_MIMES.includes(contentType)) {
+                response.data.destroy();
+                throw new Error(`Not an audio file: ${contentType}`);
+            }
 
             // 4. 解析总大小（压缩响应的长度、进度都按接收到的压缩字节计）
             const encoding = String(response.headers['content-encoding'] ?? '')
@@ -186,6 +240,16 @@ export class DownloadTask {
             if (isPartial && range && rangeStart !== existingBytes) {
                 response.data.destroy();
                 throw new Error(`Range mismatch: expected ${existingBytes}, got ${rangeStart}`);
+            }
+            // 已有字节时，Content-Range 缺失、无法解析或区间不合法（终点在起点前、总长不大于终点；总长 * 不核对）
+            // 都说明不知道这段数据接在哪里，同样按失败处理；从头下载（没有已有字节）时不要求（#501）
+            const rangeValid =
+                range &&
+                rangeEnd >= rangeStart &&
+                (Number.isNaN(rangeSize) || rangeSize > rangeEnd);
+            if (isPartial && existingBytes > 0 && !rangeValid) {
+                response.data.destroy();
+                throw new Error('Missing or invalid Content-Range on a 206 response');
             }
             const startBytes = isPartial ? existingBytes : 0;
             const totalBytes = isPartial
